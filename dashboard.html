@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>VISION SOS-GK | AI Safety Monitor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+:root{
+  --void:#010408;--panel:#050e1a;--card:#07121f;
+  --cyan:#00d4ff;--cyan2:#0077aa;--purple:#a855f7;
+  --green:#00ff88;--yellow:#ffd600;--orange:#ff8800;
+  --red:#ff1744;--red2:#ff4f7b;
+  --hi:#e0f4ff;--mid:#6ba3c0;--lo:#1a3040;
+  --border:rgba(0,212,255,0.12);--glow-c:rgba(0,212,255,0.2);--glow-r:rgba(255,23,68,0.3);
+  --mono:'Share Tech Mono',monospace;--disp:'Orbitron',sans-serif;--body:'Rajdhani',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--void);color:var(--hi);font-family:var(--body);overflow-x:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--cyan2);border-radius:4px}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(0,212,255,0.016) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.016) 1px,transparent 1px);background-size:44px 44px}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px)}
+
+@keyframes pulse-red{0%,100%{box-shadow:0 0 16px var(--glow-r),inset 0 0 16px rgba(255,23,68,.07);border-color:var(--red)}50%{box-shadow:0 0 44px var(--glow-r),inset 0 0 30px rgba(255,23,68,.12);border-color:var(--red2)}}
+@keyframes glow-c{0%,100%{box-shadow:0 0 8px var(--glow-c)}50%{box-shadow:0 0 24px var(--glow-c),0 0 48px rgba(0,212,255,.06)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.1}}
+@keyframes blink2{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes rot-cc{to{transform:rotate(-360deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes scan{0%{top:-3px}100%{top:100%}}
+@keyframes ping{0%{transform:scale(1);opacity:.8}100%{transform:scale(2.8);opacity:0}}
+@keyframes boot{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@keyframes toast-in{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes toast-out{from{transform:translateX(0);opacity:1}to{transform:translateX(120%);opacity:0}}
+@keyframes sos-pulse{0%,100%{background:rgba(255,23,68,.15);border-color:var(--red)}50%{background:rgba(255,23,68,.3);border-color:var(--red2)}}
+
+#cvs{position:fixed;inset:0;z-index:0;pointer-events:none}
+#app{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;animation:boot .5s ease}
+
+/* HEADER */
+header{display:flex;align-items:center;justify-content:space-between;padding:0 22px;height:60px;flex-shrink:0;
+  background:linear-gradient(90deg,rgba(0,18,36,.98),rgba(3,10,20,.99));
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:200;box-shadow:0 0 40px rgba(0,0,0,.7)}
+.lhex{width:40px;height:40px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0}
+.lhex::before{content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,212,255,.14),rgba(168,85,247,.14));
+  clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+  border:1px solid rgba(0,212,255,.4);animation:glow-c 2.5s ease-in-out infinite}
+.lhex span{font-size:20px;position:relative;z-index:1}
+.ltitle{font-family:var(--disp);font-size:17px;font-weight:900;letter-spacing:4px;color:var(--cyan);text-shadow:0 0 14px var(--cyan)}
+.lsub{font-family:var(--mono);font-size:8px;color:var(--lo);letter-spacing:2px;margin-top:3px}
+.hc{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px}
+#clk{color:var(--cyan);letter-spacing:2px}#dt{color:var(--mid);font-size:9px}
+.sep{color:var(--lo)}.hr{display:flex;align-items:center;gap:12px}
+.mon-btns{display:flex;gap:8px}
+.mbtn{display:flex;align-items:center;gap:6px;padding:7px 16px;border-radius:5px;border:1px solid;
+  font-family:var(--disp);font-size:9px;font-weight:700;letter-spacing:2px;cursor:pointer;
+  background:transparent;transition:all .2s;text-transform:uppercase}
+.mbtn:hover{transform:scale(1.04)}.mbtn:active{transform:scale(.97)}
+#btn-start{color:var(--green);border-color:var(--green)}
+#btn-start:hover{background:rgba(0,255,136,.1)}
+#btn-stop{color:var(--red);border-color:var(--red)}
+#btn-stop:hover{background:rgba(255,23,68,.1)}
+#hdr-threat{display:flex;align-items:center;gap:7px;border:1px solid;border-radius:4px;
+  padding:4px 12px;font-family:var(--disp);font-size:9px;font-weight:700;letter-spacing:2px;transition:all .3s}
+.cpill{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px}
+#cdot{width:8px;height:8px;border-radius:50%;background:var(--lo);flex-shrink:0;position:relative}
+#cdot.on{background:var(--green);animation:glow-c 1.5s infinite}
+#cdot.on::after{content:'';position:absolute;inset:-2px;border-radius:50%;background:var(--green);opacity:.4;animation:ping 1.5s ease-out infinite}
+#cdot.off{background:var(--red);animation:blink 1s infinite}
+
+/* MAIN */
+main{flex:1;padding:16px 22px;display:flex;flex-direction:column;gap:14px}
+.slbl{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:9px;color:var(--cyan2);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.slbl::before{content:'';display:inline-block;width:3px;height:3px;background:var(--cyan);border-radius:50%;box-shadow:0 0 6px var(--cyan)}
+.card{background:rgba(0,180,255,.03);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:10px;position:relative;overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.card::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,rgba(0,212,255,.02),transparent 50%,rgba(168,85,247,.02))}
+.cglow{animation:glow-c 3s ease-in-out infinite}
+.cred{border-color:var(--red)!important;animation:pulse-red .85s ease-in-out infinite!important}
+.cscan{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:scan 3s linear infinite;opacity:.35}
+
+/* ROW 1 */
+.r1{display:grid;grid-template-columns:1fr 310px;gap:14px;align-items:start}
+
+/* Camera */
+#camwrap{background:#000;border-radius:10px;border:1px solid var(--border);overflow:hidden;position:relative;animation:glow-c 3s ease-in-out infinite}
+#camwrap.alert{border-color:var(--red);animation:pulse-red .85s ease-in-out infinite}
+#camwrap.paused{border-color:var(--lo)!important;animation:none!important}
+#camcanvas{width:100%;display:block;aspect-ratio:4/3}
+.corner{position:absolute;width:18px;height:18px;z-index:10}
+.tl{top:7px;left:7px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan)}
+.tr{top:7px;right:7px;border-top:2px solid var(--cyan);border-right:2px solid var(--cyan)}
+.bl{bottom:7px;left:7px;border-bottom:2px solid var(--cyan);border-left:2px solid var(--cyan)}
+.br{bottom:7px;right:7px;border-bottom:2px solid var(--cyan);border-right:2px solid var(--cyan)}
+#lbadge{position:absolute;top:9px;left:9px;z-index:10;display:flex;align-items:center;gap:5px;
+  background:rgba(0,0,0,.75);border:1px solid var(--border);border-radius:3px;padding:3px 8px;font-family:var(--mono);font-size:8px;letter-spacing:2px}
+#ldot{width:6px;height:6px;border-radius:50%;background:var(--lo)}
+#ldot.on{background:var(--red);animation:blink .8s infinite}
+#camscan2{position:absolute;left:0;right:0;height:2px;z-index:8;
+  background:linear-gradient(90deg,transparent,var(--cyan),var(--purple),transparent);
+  box-shadow:0 0 10px var(--cyan);animation:scan 2.5s linear infinite;opacity:.5}
+#ebar{display:none;position:absolute;bottom:0;left:0;right:0;z-index:10;
+  background:linear-gradient(90deg,rgba(255,23,68,.9),rgba(255,79,123,.9));
+  padding:7px;text-align:center;font-family:var(--disp);font-size:9px;letter-spacing:3px;color:#fff;animation:blink2 .4s infinite}
+#sosbar{position:absolute;bottom:0;left:0;height:3px;z-index:11;
+  background:linear-gradient(90deg,var(--red),var(--red2));box-shadow:0 0 8px var(--red);transition:width .1s;width:0%}
+#motbadge{position:absolute;top:9px;right:9px;z-index:10;display:none;
+  background:rgba(255,136,0,.2);border:1px solid var(--orange);border-radius:3px;
+  padding:3px 8px;font-family:var(--mono);font-size:8px;letter-spacing:2px;color:var(--orange)}
+#paused-overlay{display:none;position:absolute;inset:0;z-index:20;
+  background:rgba(1,4,8,.88);align-items:center;justify-content:center;flex-direction:column;gap:12px}
+#paused-overlay.show{display:flex}
+#paused-overlay p{font-family:var(--mono);font-size:11px;color:var(--cyan2);letter-spacing:3px;text-align:center}
+
+/* Screenshot strip */
+#shot-strip{display:flex;gap:6px;padding:8px;overflow-x:auto;min-height:52px;align-items:center}
+#shot-strip .sthumb{width:66px;height:44px;object-fit:cover;border-radius:4px;border:1px solid var(--border);cursor:pointer;flex-shrink:0;transition:border-color .2s}
+#shot-strip .sthumb:hover{border-color:var(--cyan)}
+#shot-strip .snone{font-family:var(--mono);font-size:9px;color:var(--lo);letter-spacing:2px}
+
+/* Right col */
+.rcol{display:flex;flex-direction:column;gap:10px}
+.panel{padding:12px 14px}
+.plbl{font-family:var(--mono);font-size:7px;color:var(--lo);letter-spacing:2px;text-transform:uppercase;margin-bottom:9px}
+
+/* Emotion */
+.eface{font-size:30px;line-height:1;display:block;margin-bottom:4px;animation:float 2.5s ease-in-out infinite}
+#ename{font-family:var(--disp);font-size:15px;font-weight:700;letter-spacing:3px}
+.crow{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.clbl{font-family:var(--mono);font-size:8px;color:var(--mid)}
+#cval{font-family:var(--disp);font-size:12px;font-weight:700}
+.mbg{background:rgba(0,0,0,.4);border-radius:2px;height:4px;overflow:hidden;margin-top:6px}
+#mfill{height:100%;border-radius:2px;transition:width .4s,background .4s}
+.aeg{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+.arow{display:flex;align-items:center;gap:6px}
+.aname{font-family:var(--mono);font-size:7px;color:var(--mid);width:48px;flex-shrink:0;text-transform:uppercase}
+.abg{flex:1;background:rgba(0,0,0,.4);border-radius:1px;height:3px;overflow:hidden}
+.afill{height:100%;border-radius:1px;transition:width .4s}
+.aval{font-family:var(--mono);font-size:7px;color:var(--lo);width:24px;text-align:right;flex-shrink:0}
+#etip{margin-top:7px;font-family:var(--mono);font-size:8px;color:var(--mid);line-height:1.4;font-style:italic}
+
+/* Hand gesture panel */
+@keyframes float-emoji{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-7px) rotate(-4deg)}}
+.hand-slot{flex:1;background:rgba(0,180,255,.04);border:1px solid var(--border);border-radius:7px;padding:10px 6px 8px;text-align:center;overflow:visible}
+.hand-slot-lbl{font-family:var(--mono);font-size:7px;color:var(--lo);letter-spacing:2px;margin-bottom:4px}
+.hand-slot-icon{font-size:24px;margin-bottom:4px;display:inline-block;animation:float-emoji 2.6s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,212,255,.25))}
+#hand1-icon{animation-delay:.5s}
+.hand-slot-name{font-family:var(--disp);font-size:8px;font-weight:700;color:var(--mid);letter-spacing:1px;padding:2px 8px;border-radius:10px;display:inline-block;border:1px solid transparent}
+.hand-slot.active{border-color:var(--cyan);background:rgba(0,212,255,.06)}
+.hand-slot.active .hand-slot-icon{animation-duration:1.4s;filter:drop-shadow(0 4px 10px rgba(0,212,255,.55))}
+.hand-slot.active .hand-slot-name{color:var(--cyan);border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.08)}
+
+/* SOS hold panel */
+.sosd{display:flex;align-items:center;gap:11px}
+.sosw{position:relative;width:42px;height:42px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.sosr{position:absolute;inset:0;border-radius:50%;border:2px solid var(--lo);transition:border-color .3s,box-shadow .3s}
+.sosw.act .sosr{border-color:var(--red);box-shadow:0 0 14px var(--red);animation:pulse-red .8s infinite}
+.sosr2{position:absolute;inset:5px;border-radius:50%;border:1px dashed var(--lo);animation:rot-cc 4s linear infinite}
+.sosw.act .sosr2{border-color:rgba(243,7,54,.5)}
+.soshi{font-size:20px}
+.sosi{flex:1}
+#sostxt{font-family:var(--disp);font-size:11px;font-weight:700;letter-spacing:1.5px}
+.holdr{margin-top:6px}
+.holdl{font-family:var(--mono);font-size:7px;color:var(--lo);letter-spacing:1px;margin-bottom:3px}
+.holdbg{background:rgba(0,0,0,.4);border-radius:2px;height:4px;overflow:hidden}
+#holdf{height:100%;background:linear-gradient(90deg,var(--red),var(--red2));box-shadow:0 0 6px var(--red);transition:width .1s;border-radius:2px;width:0%}
+#gestlbl{margin-top:7px;display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9px;color:var(--mid)}
+#gesticon{font-size:18px}
+
+/* Motion */
+#motrow{display:flex;align-items:center;justify-content:space-between}
+#motscore{font-family:var(--mono);font-size:10px;color:var(--mid)}
+.motind{width:8px;height:8px;border-radius:50%;background:var(--lo);flex-shrink:0}
+.motind.on{background:var(--orange);box-shadow:0 0 8px var(--orange);animation:blink2 .6s infinite}
+
+/* Mini stats */
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mini{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:6px;padding:8px 10px}
+.minil{font-family:var(--mono);font-size:7px;color:var(--lo);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px}
+.miniv{font-family:var(--disp);font-size:18px;font-weight:700;line-height:1}
+.ir{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10px}
+.ik{color:var(--lo);font-size:7px;letter-spacing:1px}.iv{color:var(--cyan)}
+
+/* Gesture reference grid */
+.gref{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.gcard{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:5px;padding:5px 4px;text-align:center;cursor:default;transition:border-color .2s}
+.gcard:hover{border-color:var(--cyan)}
+.gcicon{font-size:18px;line-height:1}
+.gcname{font-family:var(--mono);font-size:6px;color:var(--mid);letter-spacing:1px;margin-top:2px;text-transform:uppercase}
+.gcard.active{border-color:var(--green);background:rgba(0,255,136,.06)}
+.gcard.active .gcname{color:var(--green)}
+.gcard.active .gcicon{animation:float-emoji 1.6s ease-in-out infinite;filter:drop-shadow(0 3px 6px rgba(0,255,136,.4))}
+
+/* ROW 2 stats */
+.r2{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.sc{padding:14px 16px;display:flex;flex-direction:column;gap:3px;position:relative;overflow:hidden}
+.sc::after{content:'';position:absolute;top:-1px;left:16px;right:16px;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:.35}
+.sci{font-size:18px;margin-bottom:3px}
+.scl{font-family:var(--mono);font-size:7px;color:var(--lo);letter-spacing:2px;text-transform:uppercase}
+.scv{font-family:var(--disp);font-size:22px;font-weight:900;line-height:1.1}
+.scs{font-family:var(--mono);font-size:7px;color:var(--mid)}
+
+/* TABLE */
+.tbar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px}
+.tinfo{font-family:var(--mono);font-size:8px;color:var(--mid);letter-spacing:2px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 14px;border-radius:5px;border:1px solid;
+  font-family:var(--disp);font-size:8px;font-weight:700;letter-spacing:2px;cursor:pointer;
+  text-decoration:none;transition:all .2s;text-transform:uppercase;background:transparent}
+.btn:hover{opacity:.8;transform:scale(1.02)}
+.bc{color:var(--cyan);border-color:var(--cyan)}.bp{color:var(--purple);border-color:var(--purple)}.br2{color:var(--red);border-color:var(--red)}
+.twrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10px}
+thead tr{border-bottom:1px solid var(--border)}
+thead th{text-align:left;padding:8px 11px;font-family:var(--disp);font-size:7px;font-weight:700;color:var(--cyan2);letter-spacing:2.5px;white-space:nowrap}
+tbody tr{border-bottom:1px solid rgba(0,212,255,.04);transition:background .15s}
+tbody tr:hover{background:rgba(0,212,255,.04)}
+tbody tr:nth-child(even){background:rgba(0,0,0,.15)}
+tbody td{padding:7px 11px;white-space:nowrap}
+.badge{display:inline-block;padding:2px 7px;border-radius:3px;font-family:var(--disp);font-size:7px;font-weight:700;letter-spacing:1px;border:1px solid currentColor}
+.slink{color:var(--cyan);text-decoration:none;font-size:9px;border-bottom:1px dotted var(--cyan2)}
+.slink:hover{color:var(--purple)}
+.nodata{padding:28px;text-align:center;font-family:var(--mono);color:var(--lo);font-size:10px;letter-spacing:2px}
+
+/* TOAST */
+#toast-container{position:fixed;top:70px;right:16px;z-index:900;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:linear-gradient(135deg,rgba(10,0,20,.96),rgba(20,0,10,.96));
+  border:1px solid var(--red);border-radius:8px;padding:12px 16px;
+  min-width:260px;max-width:320px;pointer-events:all;
+  box-shadow:0 0 20px var(--glow-r),0 4px 20px rgba(0,0,0,.5);
+  animation:toast-in .35s cubic-bezier(.34,1.56,.64,1)}
+.toast.out{animation:toast-out .3s ease forwards}
+.toast-title{font-family:var(--disp);font-size:11px;font-weight:900;color:var(--red);letter-spacing:3px;margin-bottom:6px;display:flex;align-items:center;gap:7px;animation:blink2 .6s infinite}
+.toast-body{font-family:var(--mono);font-size:9px;color:var(--mid);line-height:1.5}
+.toast-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.toast-cell{flex:1;min-width:60px;background:rgba(255,23,68,.06);border:1px solid rgba(255,23,68,.15);border-radius:4px;padding:5px 8px}
+.toast-cl{font-size:7px;color:rgba(255,100,120,.5);font-family:var(--mono);letter-spacing:1px;margin-bottom:2px}
+.toast-cv{font-family:var(--disp);font-size:11px;font-weight:700;color:var(--red)}
+.toast-img{width:100%;height:52px;object-fit:cover;border-radius:4px;margin-top:8px;border:1px solid rgba(255,23,68,.3)}
+.toast-close{margin-top:8px;display:flex;justify-content:flex-end}
+.toast-ack{background:var(--red);color:#fff;border:none;border-radius:4px;padding:5px 14px;
+  font-family:var(--disp);font-size:8px;font-weight:700;cursor:pointer;letter-spacing:2px;transition:opacity .2s}
+.toast-ack:hover{opacity:.8}
+
+footer{border-top:1px solid var(--border);padding:8px 22px;display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:7px;color:var(--lo);letter-spacing:2px;background:var(--panel);flex-shrink:0}
+@media(max-width:1050px){.r1{grid-template-columns:1fr}.r2{grid-template-columns:repeat(3,1fr)}}
+
+/* Draw mode legend pills */
+.mode-pill{flex:1;text-align:center;padding:5px 4px;border-radius:5px;border:1px solid var(--border);
+  font-family:var(--mono);font-size:6.5px;color:var(--lo);letter-spacing:.5px;transition:all .2s}
+.mode-pill.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,212,255,.08)}
+#mp-move.active{border-color:var(--yellow);color:var(--yellow);background:rgba(255,214,0,.08)}
+#mp-erase.active{border-color:var(--red);color:var(--red);background:rgba(255,23,68,.08)}
+
+/* Eraser slider */
+#eraser-slider{-webkit-appearance:none;height:3px;background:var(--lo);border-radius:2px;outline:none}
+#eraser-slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--red);cursor:pointer;box-shadow:0 0 6px var(--red)}
+#eraser-slider::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--red);border:none;cursor:pointer}
+
+/* 3D modal */
+.modal-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(1,4,8,.92);
+  align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal-3d-box{width:min(880px,92vw);background:var(--panel);border:1px solid var(--purple);border-radius:10px;
+  box-shadow:0 0 60px rgba(168,85,247,.25);overflow:hidden}
+.modal-3d-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+#three-container{width:100%;height:480px;background:#000;position:relative}
+#three-container canvas{display:block}
+.three-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:10px;color:var(--lo);letter-spacing:2px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<canvas id="cvs"></canvas>
+<div id="toast-container"></div>
+<div id="app">
+
+<header>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="lhex"><span>🛡️</span></div>
+    <div><div class="ltitle">VISION SOS-GK</div><div class="lsub">AI WOMEN &amp; CHILDREN SAFETY · GOWSIK © 2026</div></div>
+  </div>
+  <div class="hc"><span id="dt"></span><span class="sep">◆</span><span id="clk"></span><span class="sep">◆</span><span id="hdrup" style="color:var(--mid);font-size:9px">UP 00:00:00</span></div>
+  <div class="hr">
+    <div class="mon-btns">
+      <button class="mbtn" id="btn-start" onclick="startMon()">▶ START MONITORING</button>
+      <button class="mbtn" id="btn-stop"  onclick="stopMon()">⏹ STOP</button>
+    </div>
+    <div id="hdr-threat" style="color:var(--green);border-color:var(--green);background:rgba(0,255,136,.06)">🛡️ SAFE</div>
+    <div class="cpill"><div id="cdot" class="off"></div><span id="clabel" style="color:var(--lo)">CONNECTING</span></div>
+  </div>
+</header>
+
+<main>
+<div class="r1">
+  <!-- Camera -->
+  <div>
+    <div class="slbl">LIVE SURVEILLANCE FEED — CAMERA 01</div>
+    <div id="camwrap" class="cglow">
+      <canvas id="camcanvas"></canvas>
+      <div id="paused-overlay" class="show">
+        <div style="font-size:42px">⏸</div>
+        <p>MONITORING PAUSED<br><span style="font-size:9px;color:var(--lo)">Click START MONITORING to begin</span></p>
+      </div>
+      <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+      <div id="lbadge"><span id="ldot"></span><span id="ltxt" style="color:var(--lo)">OFFLINE</span></div>
+      <div id="motbadge">⚡ MOTION</div>
+      <div id="camscan2"></div>
+      <div id="sosbar"></div>
+      <div id="ebar">🚨 SOS EMERGENCY DETECTED 🚨</div>
+    </div>
+    <!-- Screenshot strip -->
+    <div class="slbl" style="margin-top:12px">CAPTURED SCREENSHOTS</div>
+    <div class="card" style="padding:0">
+      <div id="shot-strip"><span class="snone">No screenshots yet — screenshots auto-save on emergency</span></div>
+    </div>
+
+    <!-- Gesture Reference -->
+    <div class="slbl" style="margin-top:12px">GESTURE REFERENCE</div>
+    <div class="card" style="padding:12px 14px">
+      <div class="plbl">SINGLE HAND</div>
+      <div class="gref" id="gref-single"></div>
+      <div class="plbl" style="margin-top:10px">DUAL HAND SIGNALS</div>
+      <div class="gref" id="gref-dual"></div>
+    </div>
+  </div>
+
+  <!-- Right col -->
+  <div class="rcol">
+    <!-- Emotion -->
+    <div class="card panel cglow">
+      <div class="cscan"></div>
+      <div class="plbl">EMOTION ANALYSIS</div>
+      <div style="display:flex;align-items:center;gap:11px">
+        <span id="eicon" class="eface">😐</span>
+        <div style="flex:1">
+          <div id="ename" style="color:var(--cyan)">NEUTRAL</div>
+          <div class="crow"><span class="clbl">CONFIDENCE</span><span id="cval" style="color:var(--cyan)">—</span></div>
+          <div class="mbg"><div id="mfill" style="width:0%;background:var(--cyan)"></div></div>
+        </div>
+      </div>
+      <div class="aeg" id="aeg"></div>
+      <div id="etip"></div>
+    </div>
+
+    <!-- Hand Gestures + Air Drawing -->
+    <div class="card panel" id="handcard">
+      <div class="plbl">HAND GESTURES &amp; AIR DRAW</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <div id="handcount-badge" style="font-family:var(--disp);font-size:10px;font-weight:700;letter-spacing:2px;padding:3px 10px;border-radius:4px;border:1px solid var(--lo);color:var(--lo)">NO HANDS</div>
+        <div id="draw-badge" style="font-family:var(--mono);font-size:9px;color:var(--cyan);display:none">✏ DRAW · <span id="stroke-count">0</span> STROKES</div>
+        <div id="move-badge" style="font-family:var(--mono);font-size:9px;color:var(--yellow);display:none">✋ <span id="move-state">MOVE</span></div>
+        <div id="erase-badge" style="font-family:var(--mono);font-size:9px;color:var(--red);display:none">🧹 ERASE</div>
+      </div>
+
+      <!-- Mode legend -->
+      <div style="display:flex;gap:6px;margin-bottom:10px">
+        <div class="mode-pill" id="mp-draw">☝ POINT = DRAW</div>
+        <div class="mode-pill" id="mp-move">🤌 PINCH = MOVE</div>
+        <div class="mode-pill" id="mp-erase">✊ FIST = ERASE</div>
+      </div>
+
+      <!-- Eraser size control -->
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <span style="font-family:var(--mono);font-size:7px;color:var(--lo);letter-spacing:1px;white-space:nowrap">ERASER SIZE</span>
+        <input type="range" id="eraser-slider" min="8" max="120" value="28" oninput="updateEraserSize(this.value)" style="flex:1">
+        <span id="eraser-val" style="font-family:var(--mono);font-size:9px;color:var(--cyan);width:28px;text-align:right">28</span>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <div class="hand-slot" id="hand0-slot">
+          <div class="hand-slot-lbl">HAND 1</div>
+          <div class="hand-slot-icon" id="hand0-icon">🤚</div>
+          <div class="hand-slot-name" id="hand0-name">—</div>
+        </div>
+        <div class="hand-slot" id="hand1-slot" style="opacity:.3">
+          <div class="hand-slot-lbl">HAND 2</div>
+          <div class="hand-slot-icon" id="hand1-icon">🤚</div>
+          <div class="hand-slot-name" id="hand1-name">—</div>
+        </div>
+      </div>
+      <div id="twohand-row" style="display:none;align-items:center;gap:10px;padding:7px 12px;border:1px solid var(--purple);border-radius:6px;background:rgba(168,85,247,.07)">
+        <span id="twohand-icon" style="font-size:24px;display:inline-block;animation:float-emoji 2.2s ease-in-out infinite">❤️</span>
+        <div>
+          <div id="twohand-name" style="font-family:var(--disp);font-size:12px;font-weight:700;color:var(--purple);letter-spacing:2px">HEART</div>
+          <div id="twohand-desc" style="font-family:var(--mono);font-size:8px;color:var(--mid);margin-top:2px">Both hands together</div>
+        </div>
+      </div>
+      <div id="gestlbl" style="margin-top:6px"><span id="gesticon" style="display:inline-block;animation:float-emoji 2.4s ease-in-out infinite">🤚</span><span id="gestname" style="font-family:var(--mono);font-size:9px;color:var(--mid)"> NO HAND DETECTED</span></div>
+
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button onclick="clearDrawing()" style="flex:1;background:transparent;border:1px solid var(--lo);color:var(--lo);font-family:var(--mono);font-size:8px;padding:6px 8px;border-radius:4px;cursor:pointer;letter-spacing:1px">🗑 CLEAR DRAW</button>
+        <button onclick="open3DView()" style="flex:1;background:transparent;border:1px solid var(--purple);color:var(--purple);font-family:var(--mono);font-size:8px;padding:6px 8px;border-radius:4px;cursor:pointer;letter-spacing:1px">🧊 VIEW IN 3D</button>
+      </div>
+    </div>
+
+    <!-- 3D Extrusion Modal (optional feature, toggled) -->
+    <div id="modal-3d" class="modal-overlay">
+      <div class="modal-3d-box">
+        <div class="modal-3d-head">
+          <span style="font-family:var(--disp);font-size:11px;font-weight:700;color:var(--purple);letter-spacing:2px">🧊 3D EXTRUSION — YOUR SKETCH AS A MODEL</span>
+          <button onclick="close3DView()" style="background:transparent;border:1px solid var(--lo);color:var(--lo);font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:4px;cursor:pointer">✕ CLOSE</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;font-family:var(--mono);font-size:8px;color:var(--mid)">
+          <span>EXTRUDE DEPTH</span>
+          <input type="range" id="extrude-depth" min="5" max="100" value="25" oninput="rebuild3D()" style="width:120px">
+          <span id="extrude-depth-val">25</span>
+          <span style="margin-left:auto;color:var(--lo)">Drag to orbit · Scroll to zoom</span>
+        </div>
+        <div id="three-container"></div>
+      </div>
+    </div>
+
+    <!-- SOS Confirm -->
+    <div class="card panel" id="soscard">
+      <div class="plbl">SOS HOLD TIMER — 3 FINGERS · 10 SECONDS</div>
+      <div class="sosd">
+        <div class="sosw" id="sosw">
+          <div class="sosr"></div>
+          <div class="sosr2"></div>
+          <span class="soshi">🆘</span>
+        </div>
+        <div class="sosi">
+          <div id="sostxt" style="color:var(--lo)">READY</div>
+          <div class="holdr">
+            <div class="holdl">HOLD PROGRESS</div>
+            <div class="holdbg"><div id="holdf"></div></div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:8px;font-family:var(--mono);font-size:8px;color:var(--lo);line-height:1.5">
+        Show 3 fingers → hold 10s → SOS triggered → lower hand to reset
+      </div>
+    </div>
+
+    <!-- Motion -->
+    <div class="card panel">
+      <div class="plbl">MOTION DETECTION</div>
+      <div id="motrow">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="motind" id="motind"></div>
+          <span id="mottxt" style="font-family:var(--disp);font-size:11px;font-weight:700;color:var(--lo);letter-spacing:1.5px">NO MOTION</span>
+        </div>
+        <span id="motscore" style="font-family:var(--mono);font-size:9px;color:var(--lo)">Score: 0</span>
+      </div>
+    </div>
+
+    <!-- Mini stats -->
+    <div class="card panel">
+      <div class="plbl">SYSTEM METRICS</div>
+      <div class="minis">
+        <div class="mini"><div class="minil">EMERGENCIES</div><div class="miniv" id="m-red" style="color:var(--red)">0</div></div>
+        <div class="mini"><div class="minil">TOTAL LOGGED</div><div class="miniv" id="m-total" style="color:var(--cyan)">0</div></div>
+        <div class="mini"><div class="minil">SOS TRIGGERS</div><div class="miniv" id="m-sos" style="color:var(--purple)">0</div></div>
+        <div class="mini"><div class="minil">MOTION ALERTS</div><div class="miniv" id="m-mot" style="color:var(--orange)">0</div></div>
+      </div>
+    </div>
+
+    <!-- System info -->
+    <div class="card panel">
+      <div class="plbl">SYSTEM INFO</div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        <div class="ir"><span class="ik">UPTIME</span><span class="iv" id="inf-up">00:00:00</span></div>
+        <div class="ir"><span class="ik">TIMESTAMP</span><span class="iv" id="inf-ts" style="font-size:9px">—</span></div>
+        <div class="ir"><span class="ik">STATUS</span><span id="inf-al" class="iv" style="color:var(--green)">ALL CLEAR</span></div>
+        <div class="ir"><span class="ik">MONITORING</span><span id="inf-mon" class="iv" style="color:var(--lo)">PAUSED</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Row 2 stats -->
+<div class="r2">
+  <div class="card sc cglow">
+    <span class="sci">🚨</span><span class="scl">Emergency Alerts</span>
+    <span class="scv" id="sc-red" style="color:var(--red)">0</span><span class="scs">RED threat</span>
+  </div>
+  <div class="card sc">
+    <span class="sci">🎭</span><span class="scl">Emotion</span>
+    <span class="scv" id="sc-emo" style="color:var(--cyan);font-size:13px">NEUTRAL</span>
+    <span class="scs" id="sc-sub">Conf: —</span>
+  </div>
+  <div class="card sc">
+    <span class="sci">✋</span><span class="scl">SOS Detections</span>
+    <span class="scv" id="sc-sos" style="color:var(--purple)">0</span><span class="scs">Total confirmed</span>
+  </div>
+  <div class="card sc">
+    <span class="sci">⚡</span><span class="scl">Motion Events</span>
+    <span class="scv" id="sc-mot" style="color:var(--orange)">0</span><span class="scs">This session</span>
+  </div>
+  <div class="card sc">
+    <span class="sci">📋</span><span class="scl">Total Incidents</span>
+    <span class="scv" id="sc-total" style="color:var(--cyan)">0</span><span class="scs">All logged</span>
+  </div>
+</div>
+
+<!-- Incident table -->
+<div>
+  <div class="slbl">INCIDENT HISTORY</div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="tbar">
+      <span class="tinfo">LAST 100 INCIDENTS FROM DATABASE</span>
+      <div class="acts">
+        <a href="/download/csv" class="btn bc" download>⬇ CSV</a>
+        <a href="/download/evidence" class="btn bp" download>🗂 EVIDENCE ZIP</a>
+        <button class="btn br2" onclick="clearView()">🗑 CLEAR VIEW</button>
+      </div>
+    </div>
+    <div class="twrap">
+      <div class="nodata" id="nodata">NO INCIDENTS — START MONITORING TO BEGIN</div>
+      <table id="inctbl" style="display:none">
+        <thead><tr><th>#</th><th>TIME</th><th>EMOTION</th><th>CONF%</th><th>SOS</th><th>MOTION</th><th>THREAT</th><th>SCREENSHOT</th></tr></thead>
+        <tbody id="incbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</main>
+
+<footer>
+  <span>VISION SOS-GK v3.0 · GOWSIK © 2026</span>
+  <span>MEDIAPIPE · DEEPFACE · OPENCV MOG2 · FASTAPI · SQLITE</span>
+  <span>INSTA: gkiii06</span>
+</footer>
+</div>
+
+<script>
+/* VISION SOS-GK Dashboard v3 — All Bugs Fixed — GOWSIK © 2026 */
+const WS_URL='ws://localhost:8000/ws', API='http://localhost:8000';
+const EC={fear:'#ff1744',angry:'#ff6d00',sad:'#5c6bc0',disgust:'#ab47bc',surprise:'#ffd600',happy:'#00ff88',neutral:'#00d4ff'};
+const EI={fear:'😨',angry:'😡',sad:'😢',disgust:'🤢',surprise:'😲',happy:'😊',neutral:'😐'};
+const LC={GREEN:'#00ff88',YELLOW:'#ffd600',ORANGE:'#ff8800',RED:'#ff1744'};
+const TCFG={GREEN:{c:'#00ff88',bg:'rgba(0,255,136,.06)',l:'🛡️ SAFE'},YELLOW:{c:'#ffd600',bg:'rgba(255,214,0,.06)',l:'👁️ OBSERVE'},ORANGE:{c:'#ff8800',bg:'rgba(255,136,0,.06)',l:'⚠️ WARNING'},RED:{c:'#ff1744',bg:'rgba(255,23,68,.08)',l:'🚨 EMERGENCY'}};
+const $=id=>document.getElementById(id);
+
+// Gesture definitions
+const ALL_GESTURES=[
+  {g:'HI!',      ic:'🖐',  type:'single'},
+  {g:'FIST',     ic:'✊',  type:'single'},
+  {g:'THUMBS UP',ic:'👍',  type:'single'},
+  {g:'THUMBS DOWN',ic:'👎',type:'single'},
+  {g:'POINTING', ic:'☝',  type:'single'},
+  {g:'PEACE',    ic:'✌',  type:'single'},
+  {g:'ROCK ON',  ic:'🤟', type:'single'},
+  {g:'OK SIGN',  ic:'👌', type:'single'},
+  {g:'CALL ME',  ic:'🤙', type:'single'},
+  {g:'THREE',    ic:'3️⃣', type:'single'},
+  {g:'FOUR',     ic:'4️⃣', type:'single'},
+  {g:'SPIDER',   ic:'🕷', type:'single'},
+  {g:'PINCH',    ic:'🤌', type:'single'},
+  {g:'GUN',      ic:'👆', type:'single'},
+  {g:'HEART',    ic:'❤️', type:'dual'},
+  {g:'FRAME',    ic:'🖼️', type:'dual'},
+  {g:'CLAP',     ic:'👏', type:'dual'},
+  {g:'NAMASTE',  ic:'🙏', type:'dual'},
+  {g:'STOP',     ic:'🛑', type:'dual'},
+  {g:'X-CROSS',  ic:'❌', type:'dual'},
+];
+const GICONS=Object.fromEntries(ALL_GESTURES.map(g=>[g.g,g.ic]));
+const TWO_DESCS={HEART:'Bring both thumb+index tips close',FRAME:'Both open hands spread wide',CLAP:'Both fists come together',NAMASTE:'Both fists touching, wrists close',STOP:'One open + one fist',['X-CROSS']:'Both ROCK ON hands cross'};
+
+// Build gesture reference grids
+function buildGestureRef(){
+  const s=$('gref-single'),d=$('gref-dual');
+  s.innerHTML='';d.innerHTML='';
+  ALL_GESTURES.forEach(({g,ic,type})=>{
+    const div=document.createElement('div');
+    div.className='gcard';div.id='gc-'+g.replace(/\s/g,'_');
+    div.innerHTML=`<div class="gcicon">${ic}</div><div class="gcname">${g==='THREE'?'SOS 3':g}</div>`;
+    (type==='single'?s:d).appendChild(div);
+  });
+}
+buildGestureRef();
+
+// Highlight active gesture in reference
+let _lastGesture='';
+function highlightGesture(g){
+  if(g===_lastGesture)return;
+  if(_lastGesture){const old=$('gc-'+_lastGesture.replace(/\s/g,'_'));if(old)old.classList.remove('active');}
+  _lastGesture=g;
+  const el=$('gc-'+g.replace(/\s/g,'_'));
+  if(el)el.classList.add('active');
+}
+
+// ── Particles ─────────────────────────────────────────────────────────────────
+(()=>{
+  const c=$('cvs'),ctx=c.getContext('2d');let W,H,pts;
+  const rz=()=>{W=c.width=innerWidth;H=c.height=innerHeight};
+  const mkp=()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.2+.3,dx:(Math.random()-.5)*.3,dy:(Math.random()-.5)*.3,a:Math.random()*.4+.1,col:Math.random()>.5?'#00d4ff':'#7c3aed'});
+  rz();pts=Array.from({length:100},mkp);
+  const frame=()=>{
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{p.x+=p.dx;p.y+=p.dy;if(p.x<0||p.x>W)p.dx*=-1;if(p.y<0||p.y>H)p.dy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=p.col;ctx.globalAlpha=p.a;ctx.fill();});
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+      const d=Math.hypot(pts[i].x-pts[j].x,pts[i].y-pts[j].y);
+      if(d<90){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=pts[i].col;ctx.globalAlpha=(1-d/90)*.06;ctx.lineWidth=.5;ctx.stroke();}}
+    ctx.globalAlpha=1;requestAnimationFrame(frame);};
+  window.addEventListener('resize',rz);frame();
+})();
+
+// ── Clock ─────────────────────────────────────────────────────────────────────
+const tick=()=>{
+  const n=new Date();
+  $('clk').textContent=n.toLocaleTimeString('en-GB',{hour12:false});
+  $('dt').textContent=n.toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase();
+};tick();setInterval(tick,1000);
+
+// ── Alarm ─────────────────────────────────────────────────────────────────────
+let actx=null,atimer=null,aon=false;
+const gac=()=>{if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();return actx;};
+const tone=()=>{const c=gac(),t=c.currentTime;[880,660,880,1100,660].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.type='sawtooth';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*.2);g.gain.linearRampToValueAtTime(.1,t+i*.2+.02);g.gain.setValueAtTime(.1,t+i*.2+.17);g.gain.linearRampToValueAtTime(0,t+i*.2+.2);o.start(t+i*.2);o.stop(t+i*.2+.2);});};
+const startAlarm=()=>{if(aon)return;aon=true;tone();atimer=setInterval(tone,1300);};
+const stopAlarm=()=>{aon=false;clearInterval(atimer);atimer=null;};
+
+// ── Screenshot strip ──────────────────────────────────────────────────────────
+const shots=[];
+function addShot(b64,filename){
+  if(!b64)return;
+  shots.unshift({b64,filename});if(shots.length>20)shots.pop();
+  renderStrip();
+}
+function renderStrip(){
+  const strip=$('shot-strip');
+  if(!shots.length){strip.innerHTML='<span class="snone">No screenshots yet</span>';return;}
+  strip.innerHTML=shots.map((s,i)=>`<img class="sthumb" src="data:image/jpeg;base64,${s.b64}" title="${s.filename||'screenshot'}" onclick="openShot(${i})">`).join('');
+}
+function openShot(i){
+  const s=shots[i];if(!s)return;
+  const w=window.open('');
+  w.document.write(`<html><body style="margin:0;background:#000"><img src="data:image/jpeg;base64,${s.b64}" style="max-width:100%;max-height:100vh;display:block;margin:auto"></body></html>`);
+}
+
+// ── Toast — FIX: no prevAlert guard, always fires on rising edge ──────────────
+function showToast(emo,conf,ts,b64){
+  stopAlarm();startAlarm();
+  const tc=$('toast-container');
+  const div=document.createElement('div');
+  div.className='toast';
+  div.innerHTML=`
+    <div class="toast-title">🚨 SOS EMERGENCY CONFIRMED</div>
+    <div class="toast-body">Distress signal detected. Immediate action required.</div>
+    <div class="toast-row">
+      <div class="toast-cell"><div class="toast-cl">EMOTION</div><div class="toast-cv">${(emo||'—').toUpperCase()}</div></div>
+      <div class="toast-cell"><div class="toast-cl">CONF</div><div class="toast-cv">${(conf||0).toFixed(1)}%</div></div>
+      <div class="toast-cell"><div class="toast-cl">TIME</div><div class="toast-cv">${(ts||'').replace('T',' ').split(' ')[1]||'—'}</div></div>
+    </div>
+    ${b64?`<img class="toast-img" src="data:image/jpeg;base64,${b64}">`:'' }
+    <div class="toast-close"><button class="toast-ack" onclick="ackToast(this)">✓ ACKNOWLEDGE</button></div>`;
+  tc.prepend(div);
+  setTimeout(()=>removeToast(div),30000);
+}
+function ackToast(btn){stopAlarm();removeToast(btn.closest('.toast'));}
+function removeToast(el){if(!el||!el.parentNode)return;el.classList.add('out');setTimeout(()=>el.remove(),300);}
+
+// ── Monitoring ────────────────────────────────────────────────────────────────
+async function startMon(){
+  await fetch(`${API}/api/start`,{method:'POST'}).catch(()=>{});
+  setMonitoring(true);
+}
+async function stopMon(){
+  await fetch(`${API}/api/stop`,{method:'POST'}).catch(()=>{});
+  setMonitoring(false);
+}
+function setMonitoring(on){
+  $('inf-mon').textContent=on?'ACTIVE':'PAUSED';
+  $('inf-mon').style.color=on?'var(--green)':'var(--lo)';
+  $('paused-overlay').classList.toggle('show',!on);
+  $('camwrap').classList.toggle('paused',!on);
+}
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+function setThreat(lv){
+  const c=TCFG[lv]||TCFG.GREEN,el=$('hdr-threat');
+  el.textContent=c.l;el.style.color=c.c;el.style.background=c.bg;
+  el.style.borderColor=c.c;el.style.boxShadow=`0 0 12px ${c.c}44`;
+  el.style.animation=lv==='RED'?'pulse-red .8s ease-in-out infinite':'none';
+}
+function setConn(on){
+  const d=$('cdot'),l=$('clabel');
+  d.className=on?'on':'off';l.textContent=on?'CONNECTED':'OFFLINE';
+  l.style.color=on?'var(--green)':'var(--lo)';
+  $('ldot').className=on?'on':'';
+  $('ltxt').textContent=on?'LIVE':'OFFLINE';
+  $('ltxt').style.color=on?'var(--red)':'var(--lo)';
+}
+
+function setEmotion(emo,conf,allEmo,tip){
+  const k=(emo||'neutral').toLowerCase(),col=EC[k]||'#00d4ff',pct=Math.min(100,Math.max(0,conf||0));
+  $('eicon').textContent=EI[k]||'😐';
+  $('ename').textContent=k.toUpperCase();$('ename').style.color=col;
+  $('cval').textContent=`${pct.toFixed(1)}%`;$('cval').style.color=col;
+  $('mfill').style.width=`${pct}%`;$('mfill').style.background=`linear-gradient(90deg,${col}66,${col})`;
+  const aeg=$('aeg');aeg.innerHTML='';
+  if(allEmo&&Object.keys(allEmo).length){
+    Object.entries(allEmo).sort((a,b)=>b[1]-a[1]).forEach(([e,v])=>{
+      const c2=EC[e]||'#00d4ff';
+      aeg.innerHTML+=`<div class="arow"><span class="aname">${e.toUpperCase()}</span><div class="abg"><div class="afill" style="width:${v.toFixed(1)}%;background:${c2};box-shadow:0 0 4px ${c2}44"></div></div><span class="aval">${v.toFixed(0)}%</span></div>`;
+    });
+  }
+  const et=$('etip');et.textContent=tip||'';
+  et.style.color=k==='fear'||k==='angry'?'var(--red)':k==='sad'||k==='disgust'?'var(--yellow)':'var(--mid)';
+  $('sc-emo').textContent=k.toUpperCase();$('sc-emo').style.color=col;
+  $('sc-sub').textContent=`Conf: ${pct.toFixed(1)}%`;
+}
+
+// ── FIX: setHands uses d.gestures (array), d.two_hand_gesture, d.drawing_active ──
+function setHands(d){
+  const gestures=d.gestures||[];         // ← array from backend
+  const hc=d.hand_count||0;
+  const two=d.two_hand_gesture||d.dual_gesture||null;
+  const drawing=d.drawing_active||d.air_drawing||false;
+  const moving=d.moving_active||false;
+  const erasing=d.erasing_active||false;
+  const grabbed=d.grabbed||false;
+  const mode=d.draw_mode||'idle';
+  const strokes=d.stroke_count||0;
+
+  // Count badge
+  const badge=$('handcount-badge');
+  badge.textContent=hc===0?'NO HANDS':hc===1?'1 HAND':hc+' HANDS';
+  badge.style.borderColor=hc>0?'var(--cyan)':'var(--lo)';
+  badge.style.color=hc>0?'var(--cyan)':'var(--lo)';
+
+  // Draw / move / erase badges — mutually exclusive based on draw_mode
+  $('draw-badge').style.display=drawing?'flex':'none';
+  $('move-badge').style.display=moving?'flex':'none';
+  $('erase-badge').style.display=erasing?'flex':'none';
+  if($('stroke-count'))$('stroke-count').textContent=strokes;
+  if($('move-state'))$('move-state').textContent=grabbed?'DRAGGING':'SEARCHING';
+
+  // Mode legend pills — highlight whichever is active
+  $('mp-draw').classList.toggle('active',mode==='draw');
+  $('mp-move').classList.toggle('active',mode==='move');
+  $('mp-erase').classList.toggle('active',mode==='erase');
+
+  // Hand slots
+  const s0=$('hand0-slot'),g0=gestures[0]||null;
+  s0.classList.toggle('active',!!g0);
+  $('hand0-icon').textContent=g0?GICONS[g0]||'🤚':'🤚';
+  $('hand0-name').textContent=g0||'—';
+
+  const s1=$('hand1-slot'),g1=gestures[1]||null;
+  s1.classList.toggle('active',!!g1);
+  s1.style.opacity=hc>=2?'1':'0.3';
+  $('hand1-icon').textContent=g1?GICONS[g1]||'🤚':'🤚';
+  $('hand1-name').textContent=g1||'—';
+
+  // Two-hand row
+  const tr=$('twohand-row');
+  if(two){
+    tr.style.display='flex';
+    $('twohand-icon').textContent=GICONS[two]||'👐';
+    $('twohand-name').textContent=two;
+    $('twohand-desc').textContent=TWO_DESCS[two]||'Both hands gesture';
+    const col=two==='HEART'?'var(--purple)':two==='FRAME'?'var(--cyan)':two==='NAMASTE'?'var(--yellow)':'var(--green)';
+    tr.style.borderColor=col;$('twohand-name').style.color=col;
+  } else {
+    tr.style.display='none';
+  }
+
+  // Primary gesture label
+  const pg=two||(gestures[0])||'UNKNOWN';
+  $('gesticon').textContent=GICONS[pg]||'🤚';
+  $('gestname').textContent=' '+(pg||'NO HAND');
+  highlightGesture(pg);
+
+  // Keep eraser slider in sync with server-reported radius (in case changed elsewhere)
+  if(d.eraser_radius && !_eraserDragging){
+    $('eraser-slider').value=d.eraser_radius;
+    $('eraser-val').textContent=d.eraser_radius;
+  }
+}
+
+function setSOS(confirmed,progress){
+  const w=$('sosw'),t=$('sostxt'),bar=$('holdf'),sb=$('sosbar');
+  const pct=Math.round(progress*100);
+  bar.style.width=`${pct}%`;
+  sb.style.width=`${pct}%`;   // ← progress bar at bottom of camera feed
+  if(confirmed){
+    w.classList.add('act');
+    t.textContent='🚨 SOS CONFIRMED';t.style.color='var(--red)';
+    $('soscard').style.animation='sos-pulse 0.6s ease-in-out infinite';
+  } else if(progress>0){
+    w.classList.add('act');
+    t.textContent=`HOLDING ${pct}%`;t.style.color='var(--orange)';
+    $('soscard').style.animation='none';
+  } else {
+    w.classList.remove('act');
+    t.textContent='READY';t.style.color='var(--lo)';
+    $('soscard').style.animation='none';
+  }
+}
+
+function clearDrawing(){
+  fetch(`${API}/api/clear_canvas`,{method:'POST'}).catch(()=>{});
+}
+
+// ── Eraser size control ─────────────────────────────────────────────────────
+let _eraserDragging=false,_eraserDebounce=null;
+function updateEraserSize(val){
+  $('eraser-val').textContent=val;
+  _eraserDragging=true;
+  clearTimeout(_eraserDebounce);
+  _eraserDebounce=setTimeout(()=>{
+    fetch(`${API}/api/eraser_size?radius=${val}`,{method:'POST'}).catch(()=>{});
+    _eraserDragging=false;
+  },150);
+}
+
+// ── 3D Extrusion view (optional, toggled) ───────────────────────────────────
+let _scene=null,_camera=null,_renderer=null,_meshGroup=null,_animId=null;
+let _orbitDrag=false,_orbitLast={x:0,y:0},_orbitRot={x:0.4,y:0.6};
+
+async function open3DView(){
+  $('modal-3d').classList.add('show');
+  await rebuild3D();
+}
+function close3DView(){
+  $('modal-3d').classList.remove('show');
+  if(_animId)cancelAnimationFrame(_animId);
+}
+
+async function rebuild3D(){
+  const depth=parseInt($('extrude-depth').value,10);
+  $('extrude-depth-val').textContent=depth;
+
+  let strokes=[];
+  try{
+    const r=await fetch(`${API}/api/strokes`);
+    const j=await r.json();
+    strokes=j.strokes||[];
+  }catch{return;}
+
+  const container=$('three-container');
+  container.querySelectorAll('.three-empty').forEach(e=>e.remove());
+
+  if(!strokes.length){
+    if(!container.querySelector('.three-empty')){
+      const empty=document.createElement('div');
+      empty.className='three-empty';
+      empty.textContent='No sketch yet — point with your index finger on the camera feed to draw, then reopen this view.';
+      container.appendChild(empty);
+    }
+    if(_renderer)_renderer.domElement.style.display='none';
+    return;
+  }
+  if(_renderer)_renderer.domElement.style.display='block';
+
+  if(!_scene){
+    _scene=new THREE.Scene();
+    _scene.background=new THREE.Color(0x010408);
+    _camera=new THREE.PerspectiveCamera(50,container.clientWidth/container.clientHeight,0.1,2000);
+    _renderer=new THREE.WebGLRenderer({antialias:true});
+    _renderer.setSize(container.clientWidth,container.clientHeight);
+    container.appendChild(_renderer.domElement);
+
+    const light1=new THREE.DirectionalLight(0xffffff,0.9);light1.position.set(2,3,4);_scene.add(light1);
+    const light2=new THREE.AmbientLight(0x6688aa,0.6);_scene.add(light2);
+
+    // Orbit controls (manual, no external dep needed for r128 compat)
+    _renderer.domElement.addEventListener('mousedown',e=>{_orbitDrag=true;_orbitLast={x:e.clientX,y:e.clientY};});
+    window.addEventListener('mouseup',()=>_orbitDrag=false);
+    window.addEventListener('mousemove',e=>{
+      if(!_orbitDrag)return;
+      const dx=e.clientX-_orbitLast.x,dy=e.clientY-_orbitLast.y;
+      _orbitRot.y+=dx*0.008;_orbitRot.x+=dy*0.008;
+      _orbitRot.x=Math.max(-1.4,Math.min(1.4,_orbitRot.x));
+      _orbitLast={x:e.clientX,y:e.clientY};
+    });
+    _renderer.domElement.addEventListener('wheel',e=>{
+      e.preventDefault();
+      _camera.position.multiplyScalar(1+e.deltaY*0.001);
+    },{passive:false});
+  }
+
+  if(_meshGroup)_scene.remove(_meshGroup);
+  _meshGroup=new THREE.Group();
+
+  // Build one extruded shape per stroke: treat the stroke's points as a 2D
+  // path (in a 200x150 unit plane), extrude it by `depth` units.
+  strokes.forEach((s,i)=>{
+    const pts=s.points;
+    if(pts.length<3)return;   // need at least a few points to form a shape
+    const shape=new THREE.Shape();
+    shape.moveTo((pts[0][0]-0.5)*200,-(pts[0][1]-0.5)*150);
+    for(let j=1;j<pts.length;j++){
+      shape.lineTo((pts[j][0]-0.5)*200,-(pts[j][1]-0.5)*150);
+    }
+    const extrudeSettings={depth:depth*0.6,bevelEnabled:true,bevelThickness:2,bevelSize:1,bevelSegments:2};
+    const geo=new THREE.ExtrudeGeometry(shape,extrudeSettings);
+    const col=s.color?new THREE.Color(s.color[2]/255,s.color[1]/255,s.color[0]/255):new THREE.Color(0x00d4ff);
+    const mat=new THREE.MeshPhongMaterial({color:col,shininess:80,side:THREE.DoubleSide});
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.position.z=-depth*0.3;
+    _meshGroup.add(mesh);
+  });
+
+  _scene.add(_meshGroup);
+  _camera.position.set(0,0,260);
+
+  if(_animId)cancelAnimationFrame(_animId);
+  const animate=()=>{
+    _animId=requestAnimationFrame(animate);
+    if(_meshGroup){
+      _meshGroup.rotation.x=_orbitRot.x;
+      _meshGroup.rotation.y=_orbitRot.y;
+    }
+    _renderer.render(_scene,_camera);
+  };
+  animate();
+}
+
+
+
+function setMotion(det,score){
+  const mi=$('motind'),mt=$('mottxt'),ms=$('motscore'),mb=$('motbadge');
+  mi.classList.toggle('on',det);
+  mt.textContent=det?'⚡ MOTION DETECTED':'NO MOTION';
+  mt.style.color=det?'var(--orange)':'var(--lo)';
+  ms.textContent=`Score: ${Math.round(score||0)}`;
+  mb.style.display=det?'block':'none';
+}
+
+function setAlert(a){
+  $('camwrap').classList.toggle('alert',a);
+  $('ebar').style.display=a?'block':'none';
+  $('inf-al').textContent=a?'🚨 EMERGENCY':'ALL CLEAR';
+  $('inf-al').style.color=a?'var(--red)':'var(--green)';
+}
+
+// ── Camera canvas render ──────────────────────────────────────────────────────
+function renderFrame(b64){
+  const canvas=$('camcanvas'),ctx=canvas.getContext('2d');
+  const img=new Image();
+  img.onload=()=>{canvas.width=img.width;canvas.height=img.height;ctx.drawImage(img,0,0);};
+  img.src='data:image/jpeg;base64,'+b64;
+}
+
+// ── Table ─────────────────────────────────────────────────────────────────────
+function renderTable(list){
+  $('sc-total').textContent=$('m-total').textContent=list.length;
+  if(!list.length){$('nodata').style.display='block';$('inctbl').style.display='none';return;}
+  $('nodata').style.display='none';$('inctbl').style.display='table';
+  const b=$('incbody');b.innerHTML='';
+  list.forEach(inc=>{
+    const lc=LC[inc.threat_level]||'#00d4ff',ec=EC[(inc.emotion||'neutral').toLowerCase()]||'#00d4ff';
+    // FIX: no stray ||'—' after const shot declaration
+    const fname=inc.screenshot_path?inc.screenshot_path.split(/[/\\]/).pop():null;
+    const shot=fname?`<a class="slink" href="/screenshots/${fname}" target="_blank">${fname}</a>`:'—';
+    b.innerHTML+=`<tr>
+      <td style="color:var(--lo)">${inc.id}</td>
+      <td style="color:var(--mid)">${(inc.timestamp||'').replace('T',' ')}</td>
+      <td><span class="badge" style="color:${ec}">${(inc.emotion||'').toUpperCase()}</span></td>
+      <td style="color:var(--hi)">${(inc.confidence||0).toFixed(1)}</td>
+      <td><span class="badge" style="color:${inc.sos_detected?'var(--red)':'var(--lo)'}">${inc.sos_detected?'YES':'NO'}</span></td>
+      <td><span class="badge" style="color:${inc.motion_detected?'var(--orange)':'var(--lo)'}">${inc.motion_detected?'YES':'NO'}</span></td>
+      <td><span class="badge" style="color:${lc}">${inc.threat_level}</span></td>
+      <td>${shot}</td></tr>`;
+  });
+}
+function clearView(){$('incbody').innerHTML='';$('inctbl').style.display='none';$('nodata').style.display='block';$('nodata').textContent='CLEARED';}
+
+function updateStats(s){
+  $('m-red').textContent=$('sc-red').textContent=s.total_red||0;
+  $('m-sos').textContent=$('sc-sos').textContent=s.sos_count||0;
+  $('m-mot').textContent=$('sc-mot').textContent=s.motion_count||0;
+}
+
+async function fetchAll(){
+  try{
+    const [r1,r2]=await Promise.all([fetch(`${API}/api/incidents`),fetch(`${API}/api/stats`)]);
+    renderTable(await r1.json());updateStats(await r2.json());
+  }catch{}
+}
+
+// ── WebSocket — FIX: prevAlert resets properly ────────────────────────────────
+let ws=null,prevAlert=false,rconn=null;
+
+function connect(){
+  ws=new WebSocket(WS_URL);
+  ws.onopen=()=>{clearTimeout(rconn);setConn(true);fetchAll();};
+  ws.onmessage=ev=>{
+    let d;try{d=JSON.parse(ev.data)}catch{return;}
+
+    if(d.type==='ping'){
+      // Server heartbeat — nothing to render, just confirms connection is alive
+      return;
+    }
+    if(d.type==='paused'){
+      renderFrame(d.image);
+      setMonitoring(false);
+      prevAlert=false;  // ← FIX: reset on pause so next start fires toast
+      return;
+    }
+    if(d.type!=='frame')return;
+
+    renderFrame(d.image);
+    setEmotion(d.emotion,d.confidence,d.all_emotions,d.emotion_tip);
+    setHands(d);           // passes full d — picks gestures[], two_hand_gesture, drawing_active
+    setMotion(d.motion_detected,d.motion_score);
+    setThreat(d.threat_level);
+    setAlert(d.alert_active);
+    setSOS(d.sos_gesture,d.hold_progress);
+    setMonitoring(true);
+    $('hdrup').textContent='UP '+(d.uptime||'00:00:00');
+    $('inf-up').textContent=d.uptime||'00:00:00';
+    $('inf-ts').textContent=(d.ts||'').replace('T',' ');
+
+    // ── FIX: Rising edge toast — fires every time alert goes false→true ──
+    if(d.alert_active && !prevAlert){
+      showToast(d.emotion,d.confidence,d.ts,d.screenshot_b64);
+      if(d.screenshot_b64) addShot(d.screenshot_b64,d.screenshot||'sos.jpg');
+      fetchAll();
+    }
+    if(!d.alert_active && prevAlert) stopAlarm();
+    prevAlert=d.alert_active;
+  };
+  ws.onclose=()=>{setConn(false);rconn=setTimeout(connect,3000);};
+  ws.onerror=()=>ws.close();
+}
+
+connect();fetchAll();setInterval(fetchAll,6000);
+</script>
+</body>
+</html>
